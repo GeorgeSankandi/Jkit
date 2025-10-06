@@ -506,8 +506,16 @@ app.post('/api/users/delete-account', protect, async (req, res) => {
         
         const ownedAgency = await Agency.findOne({ owner: username });
         if (ownedAgency) {
+            const membersToNotify = ownedAgency.members.filter(member => member !== username);
+            for (const member of membersToNotify) {
+                await sendNotification(
+                    member,
+                    `The agency "${ownedAgency.name}" has been dissolved because the owner's account was deleted.`,
+                    '#zone-page'
+                );
+            }
             await AgencyRequest.deleteMany({ agencyId: ownedAgency.agencyId });
-            await Agency.deleteOne({ _id: ownedAgency.id });
+            await Agency.deleteOne({ _id: ownedAgency._id });
         }
         await Agency.updateMany({}, { $pull: { members: username } });
 
